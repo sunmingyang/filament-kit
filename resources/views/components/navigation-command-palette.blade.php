@@ -22,10 +22,26 @@
     }
     .fk-palette-item:hover { background: rgba(156, 163, 175, 0.1); }
     .dark .fk-palette-item { color: #e5e7eb; }
-    .fk-palette-item--active { background: rgba(var(--primary-500, 245, 158, 11), 0.14) !important; color: rgb(var(--primary-700, 180, 83, 9)); }
-    .dark .fk-palette-item--active { color: rgb(var(--primary-300, 252, 211, 77)); }
+    .fk-palette-item--active {
+        background: color-mix(in srgb, var(--primary-500, #f59e0b) 16%, transparent) !important;
+        color: var(--primary-700, #b45309) !important;
+        box-shadow: inset 3px 0 0 var(--primary-500, #f59e0b);
+    }
+    .dark .fk-palette-item--active {
+        background: color-mix(in srgb, var(--primary-400, #fbbf24) 22%, transparent) !important;
+        color: var(--primary-300, #fcd34d) !important;
+        box-shadow: inset 3px 0 0 var(--primary-400, #fbbf24);
+    }
     .fk-palette-group { margin-inline-start: 0.75rem; flex-shrink: 0; border-radius: 0.375rem; background: rgba(156, 163, 175, 0.14); padding: 0.125rem 0.5rem; font-size: 0.75rem; color: #6b7280; }
     .dark .fk-palette-group { color: #9ca3af; }
+    .fk-palette-item--active .fk-palette-group {
+        background: color-mix(in srgb, var(--primary-500, #f59e0b) 22%, transparent);
+        color: var(--primary-700, #b45309);
+    }
+    .dark .fk-palette-item--active .fk-palette-group {
+        background: color-mix(in srgb, var(--primary-400, #fbbf24) 26%, transparent);
+        color: var(--primary-200, #fde68a);
+    }
     .fk-palette-footer {
         display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e5e7eb;
         background: #f9fafb; padding: 0.5rem 1rem; font-size: 0.75rem; color: #6b7280;
@@ -114,8 +130,20 @@
     x-on:keydown.window="
         if (($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') {
             $event.preventDefault(); $event.stopPropagation(); togglePalette();
-        } else if (open && $event.key === 'Escape') {
+            return;
+        }
+        if (!open) return;
+        if ($event.key === 'Escape') {
             $event.preventDefault(); closePalette();
+            return;
+        }
+        if ($event.isComposing || $event.keyCode === 229) return;
+        if ($event.key === 'ArrowDown') {
+            $event.preventDefault(); moveSelection(1);
+        } else if ($event.key === 'ArrowUp') {
+            $event.preventDefault(); moveSelection(-1);
+        } else if ($event.key === 'Enter') {
+            $event.preventDefault(); activateSelected();
         }
     "
     x-on:fk-open-nav-palette.window="openPalette()"
@@ -135,9 +163,6 @@
                 x-ref="searchInput"
                 x-model="query"
                 x-on:input="activeIndex = 0"
-                x-on:keydown.arrow-down.prevent="moveSelection(1)"
-                x-on:keydown.arrow-up.prevent="moveSelection(-1)"
-                x-on:keydown.enter.prevent="activateSelected()"
                 type="text"
                 autofocus
                 placeholder="{{ __('filament-kit::kit.nav_search.placeholder') }}"
@@ -146,7 +171,7 @@
             <button type="button" x-on:click="closePalette()" class="fk-palette-esc">ESC</button>
         </div>
 
-        <div x-ref="resultsList" class="fk-palette-list">
+        <div x-ref="resultsList" class="fk-palette-list" role="listbox">
             <template x-if="filteredItems.length === 0">
                 <div style="padding:2.5rem 0;text-align:center;font-size:0.875rem;color:#6b7280;">
                     {{ __('filament-kit::kit.nav_search.empty') }}
@@ -156,6 +181,8 @@
             <template x-for="(item, idx) in filteredItems" :key="item.url + '-' + idx">
                 <button
                     type="button"
+                    role="option"
+                    :aria-selected="idx === activeIndex ? 'true' : 'false'"
                     :data-fk-nav-idx="idx"
                     x-on:mouseenter="activeIndex = idx"
                     x-on:click="navigateTo(item)"

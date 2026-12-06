@@ -65,12 +65,21 @@ class FilamentKitPluginTest extends TestCase
 
         $triggerHtml = view('filament-kit::components.navigation-command-palette-trigger')->render();
         $this->assertStringContainsString('<style', $triggerHtml);
+        $this->assertStringContainsString('fk-nav-trigger-placeholder', $triggerHtml);
+        $this->assertStringContainsString('min-width:', $triggerHtml);
         $this->assertStringContainsString('搜索菜单', $triggerHtml);
         $this->assertStringNotContainsString('filament-kit::kit.', $triggerHtml);
 
         $paletteHtml = view('filament-kit::components.navigation-command-palette', ['items' => []])->render();
         $this->assertStringContainsString('<style', $paletteHtml);
         $this->assertStringContainsString('fk-palette-dialog', $paletteHtml);
+        $this->assertStringContainsString('color-mix(in srgb, var(--primary-500', $paletteHtml);
+        $this->assertStringNotContainsString('rgba(var(--primary-', $paletteHtml);
+        $this->assertStringNotContainsString('rgb(var(--primary-', $paletteHtml);
+        $this->assertStringContainsString('ArrowDown', $paletteHtml);
+        $this->assertStringContainsString('ArrowUp', $paletteHtml);
+        $this->assertStringContainsString('isComposing', $paletteHtml);
+        $this->assertStringContainsString('aria-selected', $paletteHtml);
 
         $badgeHtml = view('filament-kit::components.environment-badge', ['indicator' => $indicator])->render();
         $this->assertStringContainsString('正式环境', $badgeHtml);
