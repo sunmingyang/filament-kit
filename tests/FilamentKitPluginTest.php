@@ -80,6 +80,8 @@ class FilamentKitPluginTest extends TestCase
         $this->assertStringContainsString('ArrowUp', $paletteHtml);
         $this->assertStringContainsString('isComposing', $paletteHtml);
         $this->assertStringContainsString('aria-selected', $paletteHtml);
+        $this->assertStringContainsString('extractWords', $paletteHtml);
+        $this->assertStringNotContainsString('isSubsequence(token, keywords)', $paletteHtml);
 
         $badgeHtml = view('filament-kit::components.environment-badge', ['indicator' => $indicator])->render();
         $this->assertStringContainsString('正式环境', $badgeHtml);

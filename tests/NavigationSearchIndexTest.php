@@ -58,4 +58,27 @@ class NavigationSearchIndexTest extends TestCase
     {
         $this->assertSame([], NavigationSearchIndex::forCurrentPanel());
     }
+
+    public function test_ascii_synonym_matching_uses_word_boundaries_and_does_not_bleed_ai_into_daily_mail(): void
+    {
+        $groups = [
+            NavigationGroup::make('系统运维')->items([
+                NavigationItem::make('每日会话')
+                    ->url('https://ops.example.com/admin/daily-mail')
+                    ->visible(true),
+                NavigationItem::make('AI 提示词')
+                    ->url('https://ops.example.com/admin/ai-prompts')
+                    ->visible(true),
+            ]),
+        ];
+
+        $entries = NavigationSearchIndex::fromGroups($groups);
+        $dailyKeywords = explode(' ', strtolower($entries[0]['keywords']));
+        $aiKeywords = explode(' ', strtolower($entries[1]['keywords']));
+
+        $this->assertNotContains('ai', $dailyKeywords);
+        $this->assertNotContains('llm', $dailyKeywords);
+        $this->assertContains('ai', $aiKeywords);
+        $this->assertContains('llm', $aiKeywords);
+    }
 }

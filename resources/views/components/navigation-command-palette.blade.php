@@ -77,19 +77,31 @@
             }
             return nIdx === needle.length;
         },
+        extractWords(text) {
+            return (text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+        },
         scoreItem(item, tokens) {
             const label = (item.label || '').toLowerCase();
             const group = (item.group || '').toLowerCase();
             const keywords = (item.keywords || '').toLowerCase();
+            const labelWords = this.extractWords(label);
+            const groupWords = this.extractWords(group);
+            const keywordWords = this.extractWords(keywords);
             let total = 0;
             for (const token of tokens) {
                 let best = 0;
-                if (label.startsWith(token)) best = 100;
-                else if (label.includes(token)) best = 80;
-                else if (group.includes(token) || keywords.includes(token)) best = 50;
-                else if (this.isSubsequence(token, label)) best = 30;
-                else if (this.isSubsequence(token, keywords)) best = 15;
-                else if (this.isSubsequence(token, group)) best = 10;
+                if (/^[a-z0-9]+$/.test(token)) {
+                    if (labelWords.includes(token)) best = 120;
+                    else if (labelWords.some((w) => w.startsWith(token))) best = 100;
+                    else if (groupWords.includes(token) || keywordWords.includes(token)) best = 85;
+                    else if (token.length >= 2 && (groupWords.some((w) => w.startsWith(token)) || keywordWords.some((w) => w.startsWith(token)))) best = 70;
+                    else if (token.length >= 3 && (label.includes(token) || keywordWords.some((w) => w.includes(token)))) best = 45;
+                } else {
+                    if (label.startsWith(token)) best = 100;
+                    else if (label.includes(token)) best = 80;
+                    else if (group.includes(token) || keywords.includes(token)) best = 50;
+                    else if (token.length >= 2 && this.isSubsequence(token, label)) best = 30;
+                }
                 if (best === 0) return 0;
                 total += best;
             }

@@ -19,6 +19,7 @@ final class NavigationSearchIndex
         ['队列', '任务', '异步', '调度', 'queue', 'jobs', 'horizon', 'schedule'],
         ['监控', '观测', '调试', '健康', 'monitor', 'health', 'telescope', 'observability'],
         ['安全', '双因素', '密钥', '白名单', 'security', 'mfa', 'totp', 'passkey', 'whitelist'],
+        ['ai', '智能', '模型', '提示词', 'prompt', 'llm'],
     ];
 
     /**
@@ -135,7 +136,14 @@ final class NavigationSearchIndex
 
         foreach ($synonymGroups as $synonyms) {
             foreach ($synonyms as $term) {
-                if ($term !== '' && str_contains($haystack, strtolower($term))) {
+                if ($term === '') {
+                    continue;
+                }
+                $needle = strtolower($term);
+                $matched = preg_match('/^[a-z0-9]+$/', $needle) === 1
+                    ? preg_match('/(?<![a-z0-9])'.preg_quote($needle, '/').'(?![a-z0-9])/', $haystack) === 1
+                    : str_contains($haystack, $needle);
+                if ($matched) {
                     array_push($tokens, ...array_filter($synonyms, static fn (string $s): bool => $s !== ''));
                     break;
                 }
