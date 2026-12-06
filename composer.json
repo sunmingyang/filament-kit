@@ -1,0 +1,62 @@
+{
+    "name": "sunmingyang/filament-kit",
+    "description": "Reusable Filament 5 + Laravel 12/13 console kit: host isolation, Octane-safe WebAuthn RP ID, Cmd+K navigation search, environment indicator, sidebar accordion, safe list inputs, and production-safe observability.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "filament",
+        "filament-5",
+        "passkeys",
+        "command-palette",
+        "environment-indicator",
+        "octane"
+    ],
+    "require": {
+        "php": "^8.4",
+        "filament/filament": "^5.0",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0"
+    },
+    "suggest": {
+        "adriaanzon/filament-passkeys": "Native Filament 5 Passkey MFA & passwordless login support.",
+        "bezhansalleh/filament-shield": "Role & permission management for Filament panels.",
+        "filament/spatie-laravel-settings-plugin": "DB-backed Filament settings pages.",
+        "laravel/horizon": "Redis queue dashboard & monitoring.",
+        "laravel/telescope": "Request/query/exception debugging with production window gate.",
+        "marcelweidum/filament-passkeys": "Alternative Spatie-based Passkey plugin supported by dynamic RP ID middleware.",
+        "opcodesio/log-viewer": "Web log viewer integrated into observability navigation.",
+        "sentry/sentry-laravel": "Error tracking with built-in SentryEventScrubber.",
+        "spatie/laravel-health": "Application health checks.",
+        "spatie/laravel-schedule-monitor": "Scheduled task monitoring.",
+        "spatie/laravel-settings": "Strongly-typed DB-backed settings."
+    },
+    "require-dev": {
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5 || ^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Sunmingyang\\FilamentKit\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Sunmingyang\\FilamentKit\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Sunmingyang\\FilamentKit\\FilamentKitServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
