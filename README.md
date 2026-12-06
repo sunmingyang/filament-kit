@@ -7,7 +7,7 @@
 - **环境标识防误操作套件**：顶栏徽章 + 生产/测试顶部警示边框 + 浏览器 `<title>` 自动前缀（SPA 兼容）。
 - **侧边栏手风琴 & 面板默认配置**：默认收起并自动展开激活组、`Table` 默认 `id desc`、`Select`/`SelectFilter` 默认 `native(false)`。
 - **防坑表单组件**：`LineListInput` 与 `IpAllowlistInput`（支持 IPv4/IPv6/CIDR 及可选 `*` 通配符）。
-- **运维观测套件**：`TelescopeGate`（生产环境默认关闭、支持 DB 临时开启窗口自动过期）、`SentryEventScrubber`（敏感路径与字段脱敏）、`ObservabilitySchedule`、`ConsoleSettingsSchema`。
+- **运维观测套件**：`TelescopeGate`（生产环境默认关闭、支持 DB 临时开启窗口自动过期）、`SentryEventScrubber`（敏感路径与字段脱敏）、`ObservabilitySchedule`、`ConsoleSettingsSchema`、`AttachTraceId`（零 Filament 依赖 `X-Trace-Id` 透传/生成 + Octane 防串号）与 `JsonStderrChannel`（Monolog 原生单行 JSON `stderr` 日志通道）。
 
 ## 安装
 

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Sunmingyang\FilamentKit;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Octane\Events\RequestTerminated;
 use Sunmingyang\FilamentKit\Contracts\ConsoleGuardSettings;
 use Sunmingyang\FilamentKit\Contracts\ObservabilitySettings;
 use Sunmingyang\FilamentKit\Environment\EnvironmentIndicator;
+use Sunmingyang\FilamentKit\Observability\AttachTraceId;
 use Sunmingyang\FilamentKit\Security\ConsoleHostPolicy;
 
 class FilamentKitServiceProvider extends ServiceProvider
@@ -32,6 +35,12 @@ class FilamentKitServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'filament-kit');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'filament-kit');
+
+        if (class_exists(RequestTerminated::class)) {
+            Event::listen(RequestTerminated::class, static function (): void {
+                AttachTraceId::resetContext();
+            });
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/filament-kit.php' => config_path('filament-kit.php')], 'filament-kit-config');
