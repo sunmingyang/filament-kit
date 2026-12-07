@@ -7,9 +7,12 @@ namespace Sunmingyang\FilamentKit\Tests;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Laravel\Octane\Events\RequestTerminated;
 use RuntimeException;
+use Sunmingyang\FilamentKit\FilamentKitServiceProvider;
 use Sunmingyang\FilamentKit\Observability\AttachTraceId;
 use Sunmingyang\FilamentKit\Observability\JsonStderrChannel;
 use Symfony\Component\HttpFoundation\Response;
@@ -212,5 +215,34 @@ class TraceIdTest extends TestCase
                 basename($file).' must not depend on Filament'
             );
         }
+    }
+
+    public function test_request_terminated_event_clears_only_trace_id_from_context(): void
+    {
+        if (! class_exists(RequestTerminated::class)) {
+            require_once __DIR__.'/Stubs/OctaneRequestTerminated.php';
+        }
+
+        (new FilamentKitServiceProvider($this->app))->boot();
+
+        Context::add(AttachTraceId::CONTEXT_KEY, 'trace-octane-term-01');
+        Context::add('other_key', 'keep-me');
+
+        Event::dispatch(new RequestTerminated);
+
+        $this->assertNull(Context::get(AttachTraceId::CONTEXT_KEY));
+        $this->assertSame('keep-me', Context::get('other_key'));
+    }
+
+    public function test_composer_json_explicitly_declares_monolog_dependency(): void
+    {
+        $composer = json_decode(
+            (string) file_get_contents(dirname(__DIR__).'/composer.json'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertSame('^3.0', $composer['require']['monolog/monolog'] ?? null);
     }
 }
