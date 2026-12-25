@@ -17,6 +17,7 @@ use Laravel\Horizon\Horizon;
 use Laravel\Telescope\Telescope;
 use Opcodes\LogViewer\LogViewerServiceProvider;
 use Sunmingyang\FilamentKit\Environment\EnvironmentIndicator;
+use Sunmingyang\FilamentKit\Filament\Resources\LanguageLines\LanguageLineResource;
 use Sunmingyang\FilamentKit\Http\Middleware\EnsureConsoleHostIsolation;
 use Sunmingyang\FilamentKit\Http\Middleware\EnsureDynamicMultiFactorAuthentication;
 use Sunmingyang\FilamentKit\Navigation\NavigationSearchIndex;
@@ -43,6 +44,8 @@ class FilamentKitPlugin implements Plugin
 
     /** @var array{group: ?string, horizonUrl: ?string, telescopeUrl: ?string, logViewerUrl: ?string, canAccess: ?Closure}|null */
     private ?array $observabilityNavConfig = null;
+
+    private bool $translationsEnabled = false;
 
     public static function make(): static
     {
@@ -129,6 +132,13 @@ class FilamentKitPlugin implements Plugin
         return $this;
     }
 
+    public function translations(bool $enabled = true): static
+    {
+        $this->translationsEnabled = $enabled;
+
+        return $this;
+    }
+
     public function register(Panel $panel): void
     {
         if ($this->defaultsConfig !== null) {
@@ -198,6 +208,10 @@ class FilamentKitPlugin implements Plugin
         if ($this->sidebarAccordionVersion !== null) {
             $version = $this->sidebarAccordionVersion;
             $panel->renderHook(PanelsRenderHook::BODY_END, static fn (): string => view('filament-kit::components.sidebar-accordion', ['version' => $version])->render());
+        }
+
+        if ($this->translationsEnabled) {
+            $panel->resources([LanguageLineResource::class]);
         }
     }
 
