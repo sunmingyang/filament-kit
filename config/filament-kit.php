@@ -29,6 +29,7 @@ return [
         'min_password_length' => 12,
         'password_column' => 'password',
         'remember_token_column' => 'remember_token',
+        // 注意：Laravel 默认 database session 表仅含 user_id 无 guard 列，多 Guard 共用 database 驱动时可能连带踢出同 ID 其他 Guard 会话（推荐使用 Redis 驱动）。
         'clear_database_sessions' => true,
         'totp_secret_columns' => [
             'app_authentication_secret',
