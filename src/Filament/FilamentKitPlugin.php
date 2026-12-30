@@ -14,12 +14,14 @@ use Filament\Panel;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Route;
 use Laravel\Horizon\Horizon;
+use Laravel\Passkeys\Passkeys;
 use Laravel\Telescope\Telescope;
 use Opcodes\LogViewer\LogViewerServiceProvider;
 use Sunmingyang\FilamentKit\Environment\EnvironmentIndicator;
 use Sunmingyang\FilamentKit\Filament\Resources\LanguageLines\LanguageLineResource;
 use Sunmingyang\FilamentKit\Http\Middleware\EnsureConsoleHostIsolation;
 use Sunmingyang\FilamentKit\Http\Middleware\EnsureDynamicMultiFactorAuthentication;
+use Sunmingyang\FilamentKit\Http\Middleware\SyncPanelPasskeyGuard;
 use Sunmingyang\FilamentKit\Navigation\NavigationSearchIndex;
 
 class FilamentKitPlugin implements Plugin
@@ -178,6 +180,10 @@ class FilamentKitPlugin implements Plugin
 
         if ($this->hostIsolationEnabled) {
             $panel->middleware([EnsureConsoleHostIsolation::class]);
+        }
+
+        if (class_exists(Passkeys::class) && (bool) config('filament-kit.passkeys.enforce_multi_guard_isolation', true)) {
+            $panel->middleware([SyncPanelPasskeyGuard::class]);
         }
 
         if ($this->navSearchConfig !== null) {

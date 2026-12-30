@@ -34,6 +34,7 @@
         "spatie/laravel-settings": "Strongly-typed DB-backed settings."
     },
     "require-dev": {
+        "laravel/passkeys": "^0.2.1 || ^0.3.0",
         "laravel/pint": "^1.24",
         "orchestra/testbench": "^10.0 || ^11.0",
         "phpunit/phpunit": "^11.5 || ^12.5"

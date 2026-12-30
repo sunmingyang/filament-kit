@@ -6,6 +6,14 @@ return [
     'entry_path_fallback' => 'admin',
     'allow_unconfigured_host_in_local' => true,
 
+    'passkeys' => [
+        'enforce_multi_guard_isolation' => true,
+        'table' => 'passkeys',
+        'guard_tables' => [
+            // Optional per-guard physical table mapping, e.g. 'admin' => 'passkeys', 'merchant' => 'merchant_passkeys'
+        ],
+    ],
+
     'translations' => [
         'enabled' => true,
         'load_migrations' => true,

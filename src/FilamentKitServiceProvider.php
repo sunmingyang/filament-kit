@@ -11,6 +11,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Translation\Loader;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Gate;
@@ -19,13 +20,22 @@ use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\RequestTerminated;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Passkey;
+use Laravel\Passkeys\Passkeys;
 use Sunmingyang\FilamentKit\AdminRescue\AdminCredentialRescueService;
 use Sunmingyang\FilamentKit\AdminRescue\AdminRescueAuthorization;
 use Sunmingyang\FilamentKit\Contracts\ConsoleGuardSettings;
 use Sunmingyang\FilamentKit\Contracts\ObservabilitySettings;
 use Sunmingyang\FilamentKit\Environment\EnvironmentIndicator;
 use Sunmingyang\FilamentKit\Http\Middleware\EnsureConsoleHostIsolation;
+use Sunmingyang\FilamentKit\Http\Middleware\SyncPanelPasskeyGuard;
 use Sunmingyang\FilamentKit\Observability\AttachTraceId;
+use Sunmingyang\FilamentKit\Passkeys\Actions\MultiGuardStorePasskey;
+use Sunmingyang\FilamentKit\Passkeys\Actions\MultiGuardVerifyPasskey;
+use Sunmingyang\FilamentKit\Passkeys\Models\ScopedPasskey;
+use Sunmingyang\FilamentKit\Passkeys\PasskeyGuardResolver;
 use Sunmingyang\FilamentKit\Security\ConsoleHostPolicy;
 use Sunmingyang\FilamentKit\Security\Listeners\ClearPasskeyMfaSessionState;
 use Sunmingyang\FilamentKit\Translations\BatchTranslationService;
@@ -55,6 +65,13 @@ class FilamentKitServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(EnsureConsoleHostIsolation::class, static fn (): EnsureConsoleHostIsolation => new EnsureConsoleHostIsolation);
+
+        $this->app->bind(SyncPanelPasskeyGuard::class, static fn (): SyncPanelPasskeyGuard => new SyncPanelPasskeyGuard);
+
+        if (class_exists(Passkeys::class) && (bool) config('filament-kit.passkeys.enforce_multi_guard_isolation', true)) {
+            $this->app->bind(StorePasskey::class, MultiGuardStorePasskey::class);
+            $this->app->bind(VerifyPasskey::class, MultiGuardVerifyPasskey::class);
+        }
 
         $this->app->bind(ClearPasskeyMfaSessionState::class, static fn (Application $app): ClearPasskeyMfaSessionState => new ClearPasskeyMfaSessionState($app));
 
@@ -96,6 +113,17 @@ class FilamentKitServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        SyncPanelPasskeyGuard::resetState();
+        PasskeyGuardResolver::flushSchemaCache();
+
+        if (
+            class_exists(Passkeys::class)
+            && (bool) config('filament-kit.passkeys.enforce_multi_guard_isolation', true)
+            && Passkeys::passkeyModel() === Passkey::class
+        ) {
+            Passkeys::usePasskeyModel(ScopedPasskey::class);
+        }
+
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'filament-kit');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'filament-kit');
 
@@ -123,6 +151,9 @@ class FilamentKitServiceProvider extends ServiceProvider
                     }
 
                     EnsureConsoleHostIsolation::resetPasskeyConfig($sandboxConfig);
+                    EnsureConsoleHostIsolation::markOctaneCycle($sandboxConfig);
+                    SyncPanelPasskeyGuard::resetState($sandboxConfig);
+                    PasskeyGuardResolver::flushSchemaCache();
                     Facade::clearResolvedInstance('config');
                 });
             }
@@ -132,8 +163,14 @@ class FilamentKitServiceProvider extends ServiceProvider
             Event::listen(RequestTerminated::class, static function (): void {
                 AttachTraceId::resetContext();
                 EnsureConsoleHostIsolation::resetPasskeyConfig();
+                SyncPanelPasskeyGuard::resetState();
             });
         }
+
+        Event::listen(RouteMatched::class, static function (): void {
+            EnsureConsoleHostIsolation::resetPasskeyConfig();
+            SyncPanelPasskeyGuard::resetState();
+        });
 
         foreach ([Login::class, Logout::class, CurrentDeviceLogout::class, Failed::class] as $authEvent) {
             Event::listen($authEvent, ClearPasskeyMfaSessionState::class);

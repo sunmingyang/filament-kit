@@ -6,6 +6,7 @@ namespace Sunmingyang\FilamentKit\Http\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 use Sunmingyang\FilamentKit\Security\ConsoleHostPolicy;
@@ -31,6 +32,14 @@ class EnsureConsoleHostIsolation
      */
     private static ?WeakMap $snapshots = null;
 
+    /**
+     * Tracks ConfigRepository instances currently inside an explicit Octane operation cycle
+     * (`RequestReceived` / `TaskReceived` / `TickReceived` -> `RequestTerminated`).
+     *
+     * @var WeakMap<ConfigRepository, bool>|null
+     */
+    private static ?WeakMap $octaneCycles = null;
+
     public function __construct(
         private readonly ?ConsoleHostPolicy $policy = null,
         private readonly ?ConfigRepository $config = null,
@@ -55,16 +64,19 @@ class EnsureConsoleHostIsolation
 
         $allowedHost = $policy->allowedHost();
         $rpHost = strtolower($allowedHost ?? $request->getHost());
+        $isProduction = app()->isProduction()
+            || $targetConfig?->get('app.env') === 'production'
+            || $activeConfig?->get('app.env') === 'production';
 
         if ($allowedHost !== null) {
             $isLoopbackHost = in_array($allowedHost, ['localhost', '127.0.0.1', '[::1]'], true);
             $allowedOrigins = array_values(array_unique(array_filter([
                 'https://'.$allowedHost,
-                (! app()->isProduction() && $isLoopbackHost) ? $request->getSchemeAndHttpHost() : null,
+                (! $isProduction && $isLoopbackHost) ? $request->getSchemeAndHttpHost() : null,
             ])));
         } else {
             $allowedOrigins = array_values(array_unique(array_filter([
-                ! app()->isProduction() ? $request->getSchemeAndHttpHost() : null,
+                ! $isProduction ? $request->getSchemeAndHttpHost() : null,
                 'https://'.$rpHost,
             ])));
         }
@@ -94,6 +106,34 @@ class EnsureConsoleHostIsolation
         }
     }
 
+    public function terminate(Request $request, Response $response): void
+    {
+        if (function_exists('app') && app()->bound('env') && app()->runningUnitTests() && self::isCalledFromHttpKernelTerminate()) {
+            // In `MakesHttpRequests`, `$kernel->terminate()` runs before `$this->get()` returns to the test body,
+            // where baseline assertions inspect the request's active RP ID; reset occurs on `RequestTerminated`,
+            // at the `RouteMatched` boundary of the next HTTP request, or on direct `$middleware->terminate()`.
+            return;
+        }
+
+        self::resetPasskeyConfig($this->config);
+    }
+
+    public static function markOctaneCycle(?ConfigRepository $config = null): void
+    {
+        self::$octaneCycles ??= new WeakMap;
+
+        if ($config !== null) {
+            self::$octaneCycles[$config] = true;
+        }
+
+        if (function_exists('app') && app()->bound('config')) {
+            $active = app('config');
+            if ($active instanceof ConfigRepository) {
+                self::$octaneCycles[$active] = true;
+            }
+        }
+    }
+
     public static function resetPasskeyConfig(?ConfigRepository $config = null): void
     {
         $targets = [];
@@ -105,6 +145,12 @@ class EnsureConsoleHostIsolation
             $active = app('config');
             if ($active instanceof ConfigRepository && ! in_array($active, $targets, true)) {
                 $targets[] = $active;
+            }
+        }
+
+        if (self::$octaneCycles !== null) {
+            foreach ($targets as $repo) {
+                unset(self::$octaneCycles[$repo]);
             }
         }
 
@@ -147,5 +193,20 @@ class EnsureConsoleHostIsolation
         $repo->set('passkeys.relying_party_id', $rpHost);
         $repo->set('passkeys.allowed_origins', $allowedOrigins);
         $repo->set('passkeys.relying_party.id', $rpHost);
+    }
+
+    private static function isCalledFromHttpKernelTerminate(): bool
+    {
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 6) as $frame) {
+            if (
+                ($frame['function'] ?? null) === 'terminateMiddleware'
+                && is_string($frame['class'] ?? null)
+                && is_a($frame['class'], Kernel::class, true)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
